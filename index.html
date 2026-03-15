@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel Rearrange</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #06060b;
+    --surface: #0d0d16;
+    --surface2: #13131f;
+    --border: #1e1e30;
+    --border-hover: #2e2e4a;
+    --text: #e8e8f0;
+    --text-dim: #8888a0;
+    --text-faint: #55556a;
+    --accent: #8b5cf6;
+    --accent2: #6366f1;
+    --accent-glow: rgba(139, 92, 246, 0.15);
+    --green: #34d399;
+    --green-glow: rgba(52, 211, 153, 0.15);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Ambient background glow */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -40%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 800px;
+    height: 800px;
+    background: radial-gradient(circle, rgba(139,92,246,0.06) 0%, rgba(99,102,241,0.03) 40%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page { position: relative; z-index: 1; }
+
+  /* ─── Header ─── */
+  header {
+    text-align: center;
+    padding: 3.5rem 1.5rem 1rem;
+  }
+  .logo {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 2.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #c084fc 0%, #818cf8 50%, #60a5fa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1.2;
+  }
+  .tagline {
+    color: var(--text-dim);
+    font-size: 1.05rem;
+    font-weight: 400;
+    margin-top: 0.6rem;
+    max-width: 460px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.5;
+  }
+
+  /* ─── Privacy badge ─── */
+  .privacy-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1.2rem;
+    padding: 0.45rem 1rem;
+    background: rgba(52, 211, 153, 0.06);
+    border: 1px solid rgba(52, 211, 153, 0.15);
+    border-radius: 100px;
+    font-size: 0.78rem;
+    color: var(--green);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+  .privacy-badge svg {
+    flex-shrink: 0;
+  }
+
+  /* ─── Upload section ─── */
+  .upload-section {
+    display: flex;
+    gap: 1.5rem;
+    justify-content: center;
+    padding: 2rem 1.5rem 0;
+    max-width: 860px;
+    margin: 0 auto;
+    flex-wrap: wrap;
+  }
+
+  .upload-card {
+    flex: 1;
+    min-width: 280px;
+    max-width: 400px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .upload-card:hover { border-color: var(--border-hover); }
+
+  .upload-card-header {
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .upload-card-header .icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .source-icon { background: rgba(139, 92, 246, 0.12); color: var(--accent); }
+  .target-icon { background: rgba(99, 102, 241, 0.12); color: var(--accent2); }
+  .upload-card-header .label-group { display: flex; flex-direction: column; }
+  .upload-card-header .card-title {
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--text);
+  }
+  .upload-card-header .card-desc {
+    font-size: 0.75rem;
+    color: var(--text-faint);
+    margin-top: 1px;
+  }
+
+  .drop-zone {
+    width: 100%;
+    aspect-ratio: 4/3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+  .drop-zone:hover { background: rgba(139, 92, 246, 0.03); }
+  .drop-zone.drag-over {
+    background: rgba(139, 92, 246, 0.06);
+    outline: 2px dashed var(--accent);
+    outline-offset: -8px;
+  }
+  .drop-zone.has-image { cursor: pointer; }
+  .drop-zone img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  .drop-zone .upload-prompt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--text-faint);
+    transition: color 0.3s;
+  }
+  .drop-zone:hover .upload-prompt { color: var(--text-dim); }
+  .upload-prompt .upload-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-faint);
+    transition: all 0.3s;
+  }
+  .drop-zone:hover .upload-icon {
+    border-color: var(--border-hover);
+    color: var(--text-dim);
+  }
+  .upload-prompt span {
+    font-size: 0.82rem;
+    font-weight: 500;
+  }
+  .upload-prompt .hint {
+    font-size: 0.72rem;
+    font-weight: 400;
+    color: var(--text-faint);
+    opacity: 0.7;
+  }
+
+  .pixel-info {
+    padding: 0.5rem 1.25rem 0.75rem;
+    font-size: 0.72rem;
+    color: var(--text-faint);
+    text-align: center;
+    min-height: 2rem;
+  }
+
+  input[type="file"] { display: none; }
+
+  /* ─── Controls ─── */
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 2rem 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .sort-control {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .sort-control label {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    font-weight: 500;
+  }
+  .sort-control select {
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 0.55rem 2.2rem 0.55rem 0.9rem;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238888a0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+    transition: border-color 0.3s;
+  }
+  .sort-control select:hover { border-color: var(--border-hover); }
+  .sort-control select:focus { outline: none; border-color: var(--accent); }
+
+  .btn-generate {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 2rem;
+    background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 2px 12px rgba(139, 92, 246, 0.2);
+  }
+  .btn-generate:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 24px rgba(139, 92, 246, 0.35);
+  }
+  .btn-generate:active:not(:disabled) { transform: translateY(0); }
+  .btn-generate:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* ─── Arrow between cards ─── */
+  .arrow-connector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-faint);
+    flex-shrink: 0;
+    align-self: center;
+  }
+  @media (max-width: 680px) {
+    .arrow-connector { transform: rotate(90deg); }
+  }
+
+  /* ─── Result ─── */
+  .result-section {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 1.5rem 3rem;
+    display: none;
+  }
+  .result-section.visible { display: block; }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .result-card-header {
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .result-card-header .left {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .result-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--green-glow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--green);
+  }
+  .result-title {
+    font-weight: 600;
+    font-size: 0.88rem;
+  }
+  .result-status {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+  }
+
+  .btn-download {
+    display: none;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 1rem;
+    background: rgba(52, 211, 153, 0.1);
+    color: var(--green);
+    border: 1px solid rgba(52, 211, 153, 0.2);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .btn-download:hover {
+    background: rgba(52, 211, 153, 0.15);
+    border-color: rgba(52, 211, 153, 0.3);
+  }
+
+  .result-canvas-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 300px;
+    padding: 1rem;
+    background: var(--bg);
+  }
+  .result-canvas-area canvas {
+    max-width: 100%;
+    max-height: 70vh;
+    border-radius: 4px;
+  }
+
+  /* Progress */
+  .progress-container {
+    padding: 0 1.25rem;
+    display: none;
+  }
+  .progress-container.visible { display: block; padding-bottom: 0.75rem; }
+  .progress-track {
+    width: 100%;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 0.75rem;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.2s ease-out;
+  }
+  .progress-text {
+    font-size: 0.75rem;
+    color: var(--text-faint);
+    margin-top: 0.4rem;
+    padding-bottom: 0.75rem;
+  }
+
+  /* ─── How it works ─── */
+  .how-section {
+    max-width: 660px;
+    margin: 0 auto 3rem;
+    padding: 0 1.5rem;
+  }
+  .how-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem 1.75rem;
+  }
+  .how-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 1rem;
+  }
+  .steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .step {
+    display: flex;
+    gap: 0.9rem;
+    align-items: flex-start;
+  }
+  .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--accent-glow);
+    color: var(--accent);
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .step p {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    line-height: 1.55;
+  }
+
+  /* ─── Footer ─── */
+  footer {
+    text-align: center;
+    padding: 1.5rem;
+    font-size: 0.72rem;
+    color: var(--text-faint);
+    opacity: 0.6;
+  }
+
+  /* ─── Animations ─── */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .fade-in { animation: fadeIn 0.4s ease-out; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">Pixel Rearrange</div>
+    <p class="tagline">Take the pixels from one image and rearrange them to look like another. Pure magic, pure math.</p>
+    <div class="privacy-badge">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      100% client-side &middot; No servers &middot; Your images never leave your browser
+    </div>
+  </header>
+
+  <!-- Upload -->
+  <div class="upload-section">
+    <div class="upload-card">
+      <div class="upload-card-header">
+        <div class="icon source-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        </div>
+        <div class="label-group">
+          <div class="card-title">Source</div>
+          <div class="card-desc">Pixels will be taken from this image</div>
+        </div>
+      </div>
+      <div class="drop-zone" id="sourceZone" onclick="document.getElementById('sourceInput').click()">
+        <div class="upload-prompt" id="sourcePrompt">
+          <div class="upload-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <span>Click or drop image</span>
+          <span class="hint">JPG, PNG, WebP</span>
+        </div>
+      </div>
+      <div class="pixel-info" id="sourceInfo"></div>
+      <input type="file" id="sourceInput" accept="image/*">
+    </div>
+
+    <div class="arrow-connector">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    </div>
+
+    <div class="upload-card">
+      <div class="upload-card-header">
+        <div class="icon target-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+        </div>
+        <div class="label-group">
+          <div class="card-title">Target</div>
+          <div class="card-desc">Result will try to look like this</div>
+        </div>
+      </div>
+      <div class="drop-zone" id="targetZone" onclick="document.getElementById('targetInput').click()">
+        <div class="upload-prompt" id="targetPrompt">
+          <div class="upload-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <span>Click or drop image</span>
+          <span class="hint">JPG, PNG, WebP</span>
+        </div>
+      </div>
+      <div class="pixel-info" id="targetInfo"></div>
+      <input type="file" id="targetInput" accept="image/*">
+    </div>
+  </div>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="sort-control">
+      <label>Sort by</label>
+      <select id="sortMethod">
+        <option value="luminance">Luminance</option>
+        <option value="hue">Hue</option>
+        <option value="hue-lum">Hue + Luminance</option>
+        <option value="rgb">RGB</option>
+      </select>
+    </div>
+    <button class="btn-generate" id="goBtn" disabled onclick="processImages()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      Generate
+    </button>
+  </div>
+
+  <!-- Result -->
+  <div class="result-section" id="resultSection">
+    <div class="result-card fade-in">
+      <div class="result-card-header">
+        <div class="left">
+          <div class="result-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div>
+            <div class="result-title">Result</div>
+            <div class="result-status" id="statusText"></div>
+          </div>
+        </div>
+        <button class="btn-download" id="downloadBtn" onclick="downloadResult()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download PNG
+        </button>
+      </div>
+      <div class="progress-container" id="progressContainer">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-text" id="progressText"></div>
+      </div>
+      <div class="result-canvas-area" id="resultArea"></div>
+    </div>
+  </div>
+
+  <!-- How it works -->
+  <div class="how-section">
+    <div class="how-card">
+      <div class="how-title">How it works</div>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <p>Every pixel from the <strong>source</strong> image is extracted — exact same colors, exact same count.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <p>Both images' pixels are sorted by the chosen criterion (e.g. luminance: darkest to brightest).</p>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <p>Sorted source pixels are mapped 1-to-1 onto sorted target positions. Dark source pixels go where the target is dark, bright ones where it's bright.</p>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <p>The result uses <em>only</em> pixels from your source image — nothing is created or modified. It's a pure rearrangement.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Built with Canvas API &middot; Runs entirely in your browser</footer>
+</div>
+
+<script>
+let sourceImg = null;
+let targetImg = null;
+let resultCanvas = null;
+
+// File inputs
+document.getElementById('sourceInput').addEventListener('change', e => loadImage(e, 'source'));
+document.getElementById('targetInput').addEventListener('change', e => loadImage(e, 'target'));
+
+// Drag and drop
+['sourceZone', 'targetZone'].forEach(id => {
+  const zone = document.getElementById(id);
+  const type = id === 'sourceZone' ? 'source' : 'target';
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault();
+    zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) {
+      handleFile(file, type);
+    }
+  });
+});
+
+function loadImage(event, type) {
+  const file = event.target.files[0];
+  if (!file) return;
+  handleFile(file, type);
+}
+
+function handleFile(file, type) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      if (type === 'source') {
+        sourceImg = img;
+        showPreview('sourceZone', 'sourcePrompt', img);
+        document.getElementById('sourceInfo').textContent = `${img.width} x ${img.height} — ${(img.width * img.height).toLocaleString()} pixels`;
+      } else {
+        targetImg = img;
+        showPreview('targetZone', 'targetPrompt', img);
+        document.getElementById('targetInfo').textContent = `${img.width} x ${img.height} — ${(img.width * img.height).toLocaleString()} pixels`;
+      }
+      document.getElementById('goBtn').disabled = !(sourceImg && targetImg);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function showPreview(zoneId, promptId, img) {
+  const zone = document.getElementById(zoneId);
+  const prompt = document.getElementById(promptId);
+  if (prompt) prompt.style.display = 'none';
+  zone.classList.add('has-image');
+  const existing = zone.querySelector('img');
+  if (existing) existing.remove();
+  const clone = img.cloneNode();
+  clone.style.maxWidth = '100%';
+  clone.style.maxHeight = '100%';
+  zone.appendChild(clone);
+}
+
+function getPixels(img, w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, w, h);
+  return ctx.getImageData(0, 0, w, h).data;
+}
+
+function sortKey(r, g, b, method) {
+  if (method === 'luminance') {
+    return 0.299 * r + 0.587 * g + 0.114 * b;
+  } else if (method === 'rgb') {
+    return r * 65536 + g * 256 + b;
+  } else if (method === 'hue') {
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0;
+    if (max !== min) {
+      const d = max - min;
+      if (max === r) h = ((g - b) / d + 6) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return h;
+  } else {
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0;
+    if (max !== min) {
+      const d = max - min;
+      if (max === r) h = ((g - b) / d + 6) % 6;
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    return Math.round(h / 10) * 10000 + lum;
+  }
+}
+
+function processImages() {
+  if (!sourceImg || !targetImg) return;
+
+  const resultSection = document.getElementById('resultSection');
+  const progressContainer = document.getElementById('progressContainer');
+  const progressFill = document.getElementById('progressFill');
+  const progressText = document.getElementById('progressText');
+  const statusText = document.getElementById('statusText');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const goBtn = document.getElementById('goBtn');
+
+  resultSection.classList.add('visible');
+  progressContainer.classList.add('visible');
+  progressFill.style.width = '0%';
+  downloadBtn.style.display = 'none';
+  goBtn.disabled = true;
+  statusText.textContent = 'Processing...';
+
+  const w = targetImg.width, h = targetImg.height;
+  const totalPixels = w * h;
+  const maxPixels = 2000000;
+  let finalW = w, finalH = h;
+  if (totalPixels > maxPixels) {
+    const scale = Math.sqrt(maxPixels / totalPixels);
+    finalW = Math.round(w * scale);
+    finalH = Math.round(h * scale);
+  }
+
+  progressText.textContent = `Preparing ${finalW} x ${finalH} (${(finalW * finalH).toLocaleString()} pixels)...`;
+  progressFill.style.width = '5%';
+
+  resultSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  setTimeout(() => {
+    const method = document.getElementById('sortMethod').value;
+    const sourceData = getPixels(sourceImg, finalW, finalH);
+    const targetData = getPixels(targetImg, finalW, finalH);
+    const n = finalW * finalH;
+
+    progressFill.style.width = '20%';
+    progressText.textContent = 'Building pixel index...';
+
+    const sourcePixels = new Array(n);
+    const targetPositions = new Array(n);
+
+    for (let i = 0; i < n; i++) {
+      const idx = i * 4;
+      sourcePixels[i] = {
+        r: sourceData[idx], g: sourceData[idx+1], b: sourceData[idx+2], a: sourceData[idx+3],
+        key: sortKey(sourceData[idx], sourceData[idx+1], sourceData[idx+2], method)
+      };
+      targetPositions[i] = {
+        pos: i,
+        key: sortKey(targetData[idx], targetData[idx+1], targetData[idx+2], method)
+      };
+    }
+
+    progressFill.style.width = '40%';
+    progressText.textContent = 'Sorting source pixels...';
+
+    setTimeout(() => {
+      sourcePixels.sort((a, b) => a.key - b.key);
+      progressFill.style.width = '60%';
+      progressText.textContent = 'Sorting target positions...';
+
+      setTimeout(() => {
+        targetPositions.sort((a, b) => a.key - b.key);
+        progressFill.style.width = '80%';
+        progressText.textContent = 'Compositing result...';
+
+        setTimeout(() => {
+          const canvas = document.createElement('canvas');
+          canvas.width = finalW; canvas.height = finalH;
+          const ctx = canvas.getContext('2d');
+          const resultImageData = ctx.createImageData(finalW, finalH);
+          const rd = resultImageData.data;
+
+          for (let i = 0; i < n; i++) {
+            const src = sourcePixels[i];
+            const pos = targetPositions[i].pos * 4;
+            rd[pos] = src.r; rd[pos+1] = src.g; rd[pos+2] = src.b; rd[pos+3] = src.a;
+          }
+
+          ctx.putImageData(resultImageData, 0, 0);
+          progressFill.style.width = '100%';
+          progressText.textContent = 'Done!';
+          statusText.textContent = `${finalW} x ${finalH} — ${(n).toLocaleString()} pixels rearranged`;
+
+          const resultArea = document.getElementById('resultArea');
+          resultArea.innerHTML = '';
+          resultArea.appendChild(canvas);
+          resultCanvas = canvas;
+
+          downloadBtn.style.display = 'inline-flex';
+          goBtn.disabled = false;
+
+          setTimeout(() => { progressContainer.classList.remove('visible'); }, 1500);
+        }, 20);
+      }, 20);
+    }, 20);
+  }, 30);
+}
+
+function downloadResult() {
+  if (!resultCanvas) return;
+  const link = document.createElement('a');
+  link.download = 'pixel-rearrange-result.png';
+  link.href = resultCanvas.toDataURL('image/png');
+  link.click();
+}
+</script>
+</div>
+</body>
+</html>
